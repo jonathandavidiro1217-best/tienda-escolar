@@ -1,0 +1,668 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Tienda Escolar - Sistema de Inventario y Ventas</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  </head>
+  <body class="bg-gray-50 font-sans min-h-screen text-gray-800">
+    <div
+      id="toast-container"
+      class="fixed top-5 right-5 z-50 flex flex-col gap-2"
+    ></div>
+
+    <div
+      id="login-screen"
+      class="min-h-screen flex items-center justify-center bg-emerald-800 px-4 py-12"
+    >
+      <div
+        class="max-w-md w-full space-y-8 bg-white p-10 rounded-2xl shadow-2xl border-t-8 border-amber-500"
+      >
+        <div class="text-center">
+          <div
+            class="mx-auto h-20 w-20 bg-emerald-100 rounded-full flex items-center justify-center text-3xl mb-3"
+          >
+            🛒
+          </div>
+          <h2 class="text-3xl font-extrabold text-emerald-900">
+            Tienda Escolar
+          </h2>
+          <p
+            class="mt-2 text-sm text-amber-600 font-semibold uppercase tracking-wider"
+          >
+            Inventario y Ventas
+          </p>
+          <div
+            id="db-status-badge"
+            class="inline-flex items-center gap-1.5 mt-3 px-2.5 py-1 rounded-full text-xs font-medium bg-amber-100 text-amber-800"
+          >
+            <span
+              class="h-2 w-2 rounded-full bg-amber-500 animate-pulse"
+            ></span>
+            Verificando conexión...
+          </div>
+        </div>
+
+        <form id="login-form" class="mt-8 space-y-6">
+          <div class="rounded-md shadow-sm space-y-4">
+            <input
+              id="email"
+              type="email"
+              required
+              class="rounded-lg relative block w-full px-3 py-3 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-none focus:ring-emerald-800 focus:border-emerald-800 sm:text-sm"
+              placeholder="Correo electrónico"
+            />
+            <input
+              id="password"
+              type="password"
+              required
+              class="rounded-lg relative block w-full px-3 py-3 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-none focus:ring-emerald-800 focus:border-emerald-800 sm:text-sm"
+              placeholder="Contraseña"
+            />
+          </div>
+          <button
+            type="submit"
+            class="w-full py-3 px-4 text-sm font-bold rounded-lg text-white bg-emerald-800 hover:bg-emerald-900 transition-colors"
+          >
+            Iniciar Sesión
+          </button>
+          <p class="text-center text-sm text-gray-600">
+            ¿No tienes cuenta?
+            <a
+              href="#"
+              onclick="toggleAuth(true)"
+              class="font-bold text-emerald-800 hover:underline"
+              >Regístrate</a
+            >
+          </p>
+        </form>
+
+        <form id="register-form" class="mt-8 space-y-6 hidden">
+          <div class="rounded-md shadow-sm space-y-3">
+            <input
+              id="reg-name"
+              type="text"
+              required
+              class="rounded-lg block w-full px-3 py-3 border border-gray-300 placeholder-gray-500 text-gray-900 sm:text-sm"
+              placeholder="Nombre completo"
+            />
+            <input
+              id="reg-email"
+              type="email"
+              required
+              class="rounded-lg block w-full px-3 py-3 border border-gray-300 placeholder-gray-500 text-gray-900 sm:text-sm"
+              placeholder="Correo electrónico"
+            />
+            <input
+              id="reg-password"
+              type="password"
+              required
+              class="rounded-lg block w-full px-3 py-3 border border-gray-300 placeholder-gray-500 text-gray-900 sm:text-sm"
+              placeholder="Contraseña"
+            />
+            <select
+              id="reg-role"
+              class="block w-full px-3 py-3 border border-gray-300 rounded-lg text-gray-900 bg-white sm:text-sm"
+            >
+              <option value="encargado">Encargado de Tienda</option>
+              <option value="admin">Administrador / Auditor</option>
+            </select>
+          </div>
+          <button
+            type="submit"
+            class="w-full py-3 px-4 text-sm font-bold rounded-lg text-white bg-emerald-800 hover:bg-emerald-900 transition-colors"
+          >
+            Crear Cuenta
+          </button>
+          <p class="text-center text-sm text-gray-600">
+            ¿Ya tienes cuenta?
+            <a
+              href="#"
+              onclick="toggleAuth(false)"
+              class="font-bold text-emerald-800 hover:underline"
+              >Inicia Sesión</a
+            >
+          </p>
+        </form>
+      </div>
+    </div>
+
+    <div
+      id="dashboard-screen"
+      class="hidden min-h-screen flex flex-col md:flex-row"
+    >
+      <aside
+        class="w-full md:w-64 bg-emerald-900 text-white flex flex-col shadow-xl"
+      >
+        <div class="p-6 border-b border-emerald-950">
+          <h1 class="text-xl font-extrabold text-amber-500 tracking-wide">
+            Mi Tienda
+          </h1>
+          <p class="text-xs text-emerald-200">Panel de Control v1.0</p>
+        </div>
+        <nav class="flex-1 p-4 space-y-2">
+          <button
+            onclick="showView('inventario')"
+            class="menu-btn w-full flex items-center gap-3 px-4 py-3 rounded-lg text-left font-semibold hover:bg-emerald-950 transition-colors"
+          >
+            📦 Inventario
+          </button>
+          <button
+            onclick="showView('nueva-venta')"
+            class="menu-btn w-full flex items-center gap-3 px-4 py-3 rounded-lg text-left font-semibold hover:bg-emerald-950 transition-colors"
+          >
+            💵 Registrar Venta
+          </button>
+          <button
+            onclick="showView('historial')"
+            class="menu-btn w-full flex items-center gap-3 px-4 py-3 rounded-lg text-left font-semibold hover:bg-emerald-950 transition-colors"
+          >
+            📊 Historial Ventas
+          </button>
+        </nav>
+        <div class="p-4 bg-emerald-950">
+          <p class="text-sm font-bold truncate" id="user-display-name">
+            Encargado
+          </p>
+          <p
+            class="text-xs text-amber-500 uppercase font-semibold mb-2"
+            id="user-display-role"
+          >
+            Rol
+          </p>
+          <button
+            onclick="logout()"
+            class="w-full py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg text-xs font-bold transition-colors"
+          >
+            Cerrar Sesión
+          </button>
+        </div>
+      </aside>
+
+      <main class="flex-1 flex flex-col overflow-hidden">
+        <header
+          class="bg-white border-b border-gray-200 px-6 py-4 flex justify-between items-center"
+        >
+          <div>
+            <h2
+              class="text-2xl font-extrabold text-emerald-900"
+              id="page-title"
+            >
+              Inventario
+            </h2>
+            <p class="text-xs text-gray-500" id="db-indicator-dashboard">
+              Conectando...
+            </p>
+          </div>
+          <div
+            id="live-clock"
+            class="text-lg font-bold text-emerald-900 bg-emerald-50 border px-4 py-1.5 rounded-lg"
+          >
+            00:00:00
+          </div>
+        </header>
+
+        <div class="flex-1 overflow-y-auto p-6" id="view-container">
+          <section id="view-inventario" class="space-y-6">
+            <div
+              class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden"
+            >
+              <table class="min-w-full divide-y divide-gray-200">
+                <thead class="bg-gray-50">
+                  <tr>
+                    <th
+                      class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase"
+                    >
+                      ID
+                    </th>
+                    <th
+                      class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase"
+                    >
+                      Producto
+                    </th>
+                    <th
+                      class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase"
+                    >
+                      Precio Unitario
+                    </th>
+                    <th
+                      class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase"
+                    >
+                      Stock Disponible
+                    </th>
+                  </tr>
+                </thead>
+                <tbody
+                  id="inventory-table-body"
+                  class="bg-white divide-y divide-gray-200"
+                ></tbody>
+              </table>
+            </div>
+          </section>
+
+          <section
+            id="view-nueva-venta"
+            class="hidden max-w-xl mx-auto bg-white p-8 rounded-2xl shadow-md border border-gray-100"
+          >
+            <h3
+              class="text-xl font-extrabold text-emerald-900 border-b pb-4 mb-6"
+            >
+              Nueva Transacción
+            </h3>
+            <form id="sales-form" class="space-y-4">
+              <div>
+                <label class="block text-sm font-semibold text-gray-700 mb-1"
+                  >Seleccionar Producto</label
+                >
+                <select
+                  id="sale-product"
+                  required
+                  onchange="calcularTotalVenta()"
+                  class="block w-full px-4 py-2.5 border border-gray-300 rounded-lg text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-800"
+                ></select>
+              </div>
+              <div class="grid grid-cols-2 gap-4">
+                <div>
+                  <label class="block text-sm font-semibold text-gray-700 mb-1"
+                    >Precio Unitario ($)</label
+                  >
+                  <input
+                    type="text"
+                    id="sale-price"
+                    disabled
+                    class="w-full px-4 py-2.5 bg-gray-100 border rounded-lg font-bold text-emerald-800"
+                  />
+                </div>
+                <div>
+                  <label class="block text-sm font-semibold text-gray-700 mb-1"
+                    >Cantidad a Vender</label
+                  >
+                  <input
+                    type="number"
+                    id="sale-qty"
+                    min="1"
+                    value="1"
+                    required
+                    oninput="calcularTotalVenta()"
+                    class="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-800"
+                  />
+                </div>
+              </div>
+              <div
+                class="p-4 bg-emerald-50 border border-emerald-200 rounded-xl text-center"
+              >
+                <p
+                  class="text-xs text-emerald-700 font-bold uppercase tracking-wider"
+                >
+                  Total a Cobrar
+                </p>
+                <div
+                  id="sale-total-display"
+                  class="text-3xl font-black text-emerald-900"
+                >
+                  $ 0.00
+                </div>
+              </div>
+              <button
+                type="submit"
+                class="w-full py-3 bg-emerald-800 hover:bg-emerald-900 text-white font-bold rounded-lg transition-colors shadow-md"
+              >
+                Registrar y Cobrar
+              </button>
+            </form>
+          </section>
+
+          <section id="view-historial" class="hidden space-y-6">
+            <div
+              class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden"
+            >
+              <table class="min-w-full divide-y divide-gray-200">
+                <thead class="bg-gray-50">
+                  <tr>
+                    <th
+                      class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase"
+                    >
+                      Fecha
+                    </th>
+                    <th
+                      class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase"
+                    >
+                      Producto
+                    </th>
+                    <th
+                      class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase"
+                    >
+                      Cantidad
+                    </th>
+                    <th
+                      class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase"
+                    >
+                      Total Recaudado
+                    </th>
+                    <th
+                      class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase"
+                    >
+                      Atendió
+                    </th>
+                  </tr>
+                </thead>
+                <tbody
+                  id="sales-table-body"
+                  class="bg-white divide-y divide-gray-200"
+                ></tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+
+    <script>
+      // PEGA AQUÍ TU URL DE GOOGLE APPS SCRIPT QUE TERMINA EN /exec
+      const GOOGLE_WEBAPP_URL =
+        "https://script.google.com/macros/s/AKfycbwdtrd-9HERKJeJjai5AeV1QZ6_YRDmaPukiCOT31raBUvclYBfI3_D8lUO_ciKo1xsqg/exec";
+
+      let appMode = "local";
+      let currentUser = null;
+
+      // Datos iniciales simulados por si la nube está desconectada (Modo Local)
+      let productosMock = [
+        { id: "101", nombre: "Cuaderno Cuadriculado", precio: 2500, stock: 50 },
+        { id: "102", nombre: "Bolígrafo Negro", precio: 1200, stock: 100 },
+        { id: "103", nombre: "Cartuchera Escolar", precio: 8500, stock: 15 },
+        { id: "104", nombre: "Regla 30cm", precio: 1800, stock: 30 },
+      ];
+      let usuariosMock = [
+        {
+          name: "Encargado Inicial",
+          email: "tienda@colegio.edu.co",
+          password: "123",
+          role: "encargado",
+        },
+      ];
+
+      window.addEventListener("load", () => {
+        if (!localStorage.getItem("local_productos"))
+          localStorage.setItem(
+            "local_productos",
+            JSON.stringify(productosMock),
+          );
+        if (!localStorage.getItem("local_ventas"))
+          localStorage.setItem("local_ventas", JSON.stringify([]));
+        if (!localStorage.getItem("local_usuarios"))
+          localStorage.setItem("local_usuarios", JSON.stringify(usuariosMock));
+
+        testConexionNube();
+        setInterval(() => {
+          document.getElementById("live-clock").innerText =
+            new Date().toLocaleTimeString();
+        }, 1000);
+      });
+
+      function getDB(key) {
+        return JSON.parse(localStorage.getItem(key));
+      }
+      function setDB(key, val) {
+        localStorage.setItem(key, JSON.stringify(val));
+      }
+
+      function testConexionNube() {
+        if (!GOOGLE_WEBAPP_URL) {
+          switchMode("local");
+          return;
+        }
+        fetch(GOOGLE_WEBAPP_URL)
+          .then((r) => r.json())
+          .then((data) => {
+            setDB("local_productos", data.productos);
+            setDB("local_ventas", data.ventas);
+            setDB("local_usuarios", data.usuarios);
+            switchMode("sheets");
+          })
+          .catch(() => switchMode("local"));
+      }
+
+      function switchMode(mode) {
+        appMode = mode;
+        const badge = document.getElementById("db-status-badge");
+        const ind = document.getElementById("db-indicator-dashboard");
+        if (mode === "sheets") {
+          badge.className =
+            "inline-flex items-center gap-1.5 mt-3 px-2.5 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800";
+          badge.innerHTML = "● Google Sheets Activo";
+          ind.innerText = "Base de Datos: Sincronizada en la Nube";
+        } else {
+          badge.className =
+            "inline-flex items-center gap-1.5 mt-3 px-2.5 py-1 rounded-full text-xs font-medium bg-red-100 text-red-800";
+          badge.innerHTML = "● Modo Local (Sin Nube)";
+          ind.innerText = "Base de Datos: Local (Datos en este navegador)";
+        }
+      }
+
+      function toggleAuth(showReg) {
+        document
+          .getElementById("login-form")
+          .classList.toggle("hidden", showReg);
+        document
+          .getElementById("register-form")
+          .classList.toggle("hidden", !showReg);
+      }
+
+      // LOGIN e INICIO
+      document.getElementById("login-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const email = document
+          .getElementById("email")
+          .value.trim()
+          .toLowerCase();
+        const pass = document.getElementById("password").value;
+        const user = getDB("local_usuarios").find(
+          (u) => u.email === email && String(u.password) === pass,
+        );
+
+        if (user) {
+          currentUser = user;
+          document.getElementById("login-screen").classList.add("hidden");
+          document
+            .getElementById("dashboard-screen")
+            .classList.remove("hidden");
+          document.getElementById("user-display-name").innerText = user.name;
+          document.getElementById("user-display-role").innerText = user.role;
+          showView("inventario");
+          showToast("Sesión iniciada", "success");
+        } else {
+          showToast("Credenciales incorrectas", "error");
+        }
+      });
+
+      document
+        .getElementById("register-form")
+        .addEventListener("submit", (e) => {
+          e.preventDefault();
+          const name = document.getElementById("reg-name").value;
+          const email = document
+            .getElementById("reg-email")
+            .value.trim()
+            .toLowerCase();
+          const password = document.getElementById("reg-password").value;
+          const role = document.getElementById("reg-role").value;
+
+          const nuevoUser = { type: "usuario", name, email, password, role };
+          let list = getDB("local_usuarios");
+          list.push({ name, email, password, role });
+          setDB("local_usuarios", list);
+
+          if (appMode === "sheets") {
+            fetch(GOOGLE_WEBAPP_URL, {
+              method: "POST",
+              mode: "no-cors",
+              body: JSON.stringify(nuevoUser),
+            });
+          }
+          showToast("Usuario Creado", "success");
+          toggleAuth(false);
+        });
+
+      // LÓGICA DE NEGOCIO: INVENTARIO Y VENTAS
+      function renderInventario() {
+        const tbody = document.getElementById("inventory-table-body");
+        tbody.innerHTML = "";
+        const prods = getDB("local_productos");
+
+        prods.forEach((p) => {
+          const stockClase =
+            Number(p.stock) <= 5
+              ? "text-red-600 font-bold bg-red-50 px-2 py-1 rounded"
+              : "text-gray-900";
+          tbody.innerHTML += `
+                    <tr class="hover:bg-gray-50">
+                        <td class="px-6 py-4 text-sm text-gray-500 font-mono">#${p.id}</td>
+                        <td class="px-6 py-4 text-sm font-bold text-emerald-900">${p.nombre}</td>
+                        <td class="px-6 py-4 text-sm text-gray-600">$ ${Number(p.precio).toLocaleString()}</td>
+                        <td class="px-6 py-4 text-sm ${stockClase}">${p.stock} u.</td>
+                    </tr>
+                `;
+        });
+      }
+
+      function populateSelectProductos() {
+        const select = document.getElementById("sale-product");
+        const prods = getDB("local_productos");
+        select.innerHTML = prods
+          .map((p) => `<option value="${p.id}">${p.nombre}</option>`)
+          .join("");
+        calcularTotalVenta();
+      }
+
+      function calcularTotalVenta() {
+        const id = document.getElementById("sale-product").value;
+        const qty = Number(document.getElementById("sale-qty").value) || 0;
+        const prod = getDB("local_productos").find(
+          (p) => p.id.toString() === id.toString(),
+        );
+
+        if (prod) {
+          document.getElementById("sale-price").value = prod.precio;
+          const total = prod.precio * qty;
+          document.getElementById("sale-total-display").innerText =
+            `$ ${total.toLocaleString()}`;
+        }
+      }
+
+      document.getElementById("sales-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const prodId = document.getElementById("sale-product").value;
+        const qty = Number(document.getElementById("sale-qty").value);
+
+        let productos = getDB("local_productos");
+        let pIndex = productos.findIndex(
+          (p) => p.id.toString() === prodId.toString(),
+        );
+        let prod = productos[pIndex];
+
+        // Validar Stock antes de vender
+        if (qty > Number(prod.stock)) {
+          showToast(
+            `No puedes vender más de lo disponible (${prod.stock} unidades)`,
+            "error",
+          );
+          return;
+        }
+
+        const total = prod.precio * qty;
+        const nuevaVenta = {
+          id: Date.now().toString(),
+          type: "venta",
+          encargado: currentUser.name,
+          fecha: new Date().toLocaleDateString(),
+          productoId: prodId,
+          productoNombre: prod.nombre,
+          cantidad: qty,
+          total: total,
+        };
+
+        // Descontar Inventario de forma local
+        prod.stock = Number(prod.stock) - qty;
+        setDB("local_productos", productos);
+
+        // Guardar Venta Local
+        let ventas = getDB("local_ventas");
+        ventas.push(nuevaVenta);
+        setDB("local_ventas", ventas);
+
+        // Guardar en la Nube
+        if (appMode === "sheets") {
+          fetch(GOOGLE_WEBAPP_URL, {
+            method: "POST",
+            mode: "no-cors",
+            body: JSON.stringify(nuevaVenta),
+          });
+        }
+
+        showToast("¡Venta registrada con éxito!", "success");
+        document.getElementById("sale-qty").value = 1;
+        showView("inventario");
+      });
+
+      function renderHistorial() {
+        const tbody = document.getElementById("sales-table-body");
+        tbody.innerHTML = "";
+        const ventas = getDB("local_ventas");
+
+        if (ventas.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="5" class="text-center py-6 text-gray-400 text-sm">No hay ventas registradas hoy.</td></tr>`;
+          return;
+        }
+
+        ventas.reverse().forEach((v) => {
+          tbody.innerHTML += `
+                    <tr>
+                        <td class="px-6 py-4 text-sm text-gray-500">${v.fecha}</td>
+                        <td class="px-6 py-4 text-sm font-semibold">${v.productoNombre}</td>
+                        <td class="px-6 py-4 text-sm text-gray-600">${v.cantidad} uds.</td>
+                        <td class="px-6 py-4 text-sm text-emerald-700 font-bold">$ ${v.total.toLocaleString()}</td>
+                        <td class="px-6 py-4 text-sm text-gray-500">${v.encargado}</td>
+                    </tr>
+                `;
+        });
+      }
+
+      // NAVEGACIÓN SPA
+      function showView(viewId) {
+        document.getElementById("view-inventario").classList.add("hidden");
+        document.getElementById("view-nueva-venta").classList.add("hidden");
+        document.getElementById("view-historial").classList.add("hidden");
+        document.getElementById(`view-${viewId}`).classList.remove("hidden");
+
+        const titulos = {
+          inventario: "Inventario de Almacén",
+          "nueva-venta": "Registrar Nueva Venta",
+          historial: "Historial de Transacciones",
+        };
+        document.getElementById("page-title").innerText = titulos[viewId];
+
+        if (viewId === "inventario") renderInventario();
+        if (viewId === "nueva-venta") populateSelectProductos();
+        if (viewId === "historial") renderHistorial();
+      }
+
+      function logout() {
+        location.reload();
+      }
+
+      function showToast(msg, type) {
+        const container = document.getElementById("toast-container");
+        const c =
+          { success: "bg-emerald-600", error: "bg-red-600" }[type] ||
+          "bg-blue-600";
+        const t = document.createElement("div");
+        t.className = `px-5 py-3 rounded-lg shadow-lg text-white font-semibold text-sm ${c}`;
+        t.innerText = msg;
+        container.appendChild(t);
+        setTimeout(() => t.remove(), 3000);
+      }
+    </script>
+  </body>
+</html>
